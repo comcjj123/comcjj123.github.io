@@ -1,0 +1,16 @@
+{
+  "name": "拾面记 · 一碗好面，暖胃又暖心",
+  "short_name": "拾面记",
+  "description": "拾面记面馆：招牌面食、经典汤面、双人套餐与小食饮品在线选购",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF7F2",
+  "theme_color": "#B8271F",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
