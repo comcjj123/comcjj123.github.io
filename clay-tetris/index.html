@@ -21,6 +21,7 @@
   --pink-deep: #d87b9f;
   --mint: #c7eed1;
   --mint-deep: #79b98d;
+  --bg-image: url('assets/bg.jpg');
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -37,7 +38,7 @@ body {
   justify-content: center;
   height: 100dvh;
   padding: 8px;
-  background: #0d3b6b url('assets/bg.jpg') center center / cover no-repeat;
+  background: #0d3b6b var(--bg-image) center center / cover no-repeat;
 }
 body::before {
   content: "";
@@ -109,7 +110,7 @@ body::before {
 }
 #btn-music { --deep: var(--mint-deep); background: var(--mint); }
 #btn-music.off { --deep: var(--cream-deep); background: var(--cream); }
-#btn-track { --deep: var(--aqua-deep); background: var(--aqua); }
+#btn-setting { --deep: var(--aqua-deep); background: var(--aqua); }
 #reset { --deep: var(--coral-deep); background: var(--coral); }
 #stats {
   width: 100%;
@@ -269,6 +270,66 @@ body::before {
   color: var(--muted);
   letter-spacing: .5px;
 }
+#set-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  display: none;
+  background: rgba(20, 45, 82, .42);
+  backdrop-filter: blur(2px);
+}
+#set-mask.show { display: block; }
+#settings {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(.94);
+  width: min(90vw, 310px);
+  padding: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow: inset 0 4px 0 rgba(255,255,255,.9), 0 8px 0 var(--cream-deep), 0 22px 40px rgba(10, 35, 70, .45);
+}
+#settings.show { display: flex; animation: setIn .22s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes setIn {
+  from { transform: translate(-50%, -50%) scale(.9); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+.set-head { display: flex; align-items: center; justify-content: space-between; }
+.set-head b { font-size: 15px; font-weight: 900; letter-spacing: 1px; }
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.72);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.9);
+}
+.set-row .set-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-row .set-info b { font-size: 11px; font-weight: 900; }
+.set-row .set-info span { font-size: 9px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+.set-actions { display: flex; gap: 5px; flex: 0 0 auto; }
+.set-actions .mini-btn { height: 26px; padding: 0 8px; --deep: var(--aqua-deep); background: var(--aqua); }
+.set-actions .mini-btn.ghost { --deep: var(--cream-deep); background: var(--cream); }
+.set-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.72);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.9);
+}
+.speed-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.speed-row .mini-btn { height: 26px; padding: 0; --deep: var(--cream-deep); background: var(--cream); }
+.speed-row .mini-btn.active { --deep: var(--sun-deep); background: var(--sun); }
+#set-tip { font-size: 9px; font-weight: 700; line-height: 1.5; color: var(--muted); text-align: center; }
 </style>
 </head>
 <body>
@@ -277,10 +338,40 @@ body::before {
     <div id="title">CLAY TETRIS</div>
     <div class="top-actions">
       <button id="btn-music" class="clay clay-btn mini-btn" type="button" aria-label="音乐开关">♪ 开</button>
-      <button id="btn-track" class="clay clay-btn mini-btn" type="button" aria-label="选择本地背景音乐">选曲</button>
+      <button id="btn-setting" class="clay clay-btn mini-btn" type="button" aria-label="设置">设置</button>
       <button id="reset" class="clay clay-btn mini-btn" type="button" aria-label="重新开始">重开</button>
     </div>
   </div>
+  <div id="set-mask"></div>
+  <div id="settings" class="clay" role="dialog" aria-label="设置">
+    <div class="set-head"><b>设置</b><button id="btn-close-set" class="clay clay-btn mini-btn" type="button" aria-label="关闭设置">✕</button></div>
+    <div class="set-row">
+      <div class="set-info"><b>背景图</b><span id="bg-name">默认 · 海底世界</span></div>
+      <div class="set-actions">
+        <button id="btn-bg" class="clay clay-btn mini-btn" type="button">自定义</button>
+        <button id="btn-bg-reset" class="clay clay-btn mini-btn ghost" type="button">恢复</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <div class="set-info"><b>背景音乐</b><span id="track-name">原创 · 海底欢快配乐</span></div>
+      <div class="set-actions">
+        <button id="btn-track" class="clay clay-btn mini-btn" type="button">选曲</button>
+        <button id="btn-track-reset" class="clay clay-btn mini-btn ghost" type="button">默认</button>
+      </div>
+    </div>
+    <div class="set-block">
+      <div class="set-info"><b>下落倍数</b><span id="speed-name">1× · 标准</span></div>
+      <div id="speed-choices" class="speed-row">
+        <button class="clay clay-btn mini-btn" type="button" data-speed="0.5">0.5×</button>
+        <button class="clay clay-btn mini-btn active" type="button" data-speed="1">1×</button>
+        <button class="clay clay-btn mini-btn" type="button" data-speed="1.5">1.5×</button>
+        <button class="clay clay-btn mini-btn" type="button" data-speed="2">2×</button>
+        <button class="clay clay-btn mini-btn" type="button" data-speed="3">3×</button>
+      </div>
+    </div>
+    <div id="set-tip">背景图、音乐和倍数只保存在你的设备上，不上传。想用海绵宝宝主题曲，点「选曲」选手机里的音频文件即可。</div>
+  </div>
+  <input id="bg-file" type="file" accept="image/*" hidden>
   <input id="bgm-file" type="file" accept="audio/*" hidden>
   <div id="stats" class="clay">
     <div class="stat"><span>SCORE</span><b id="score">000000</b></div>
@@ -417,6 +508,7 @@ const btnStart = document.getElementById('btn-start');
 const btnPause = document.getElementById('btn-pause');
 const btnEnd = document.getElementById('btn-end');
 const btnMusic = document.getElementById('btn-music');
+const btnSetting = document.getElementById('btn-setting');
 
 let state = 'ready';
 let board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -428,6 +520,7 @@ let piece = null;
 let score = 0;
 let lines = 0;
 let dropAcc = 0;
+let speedMult = 1;
 let lockTimer = 0;
 let lockResets = 0;
 const held = { left: false, right: false, down: false };
@@ -759,7 +852,7 @@ function frame(now) {
     } else {
       lockTimer = 0;
       dropAcc += dt;
-      const interval = held.down ? SOFT_INTERVAL : GRAVITY;
+      const interval = (held.down ? SOFT_INTERVAL : GRAVITY) / speedMult;
       if (dropAcc >= interval) { dropAcc = 0; move(0, 1); }
     }
   }
@@ -856,30 +949,117 @@ btnMusic.addEventListener('click', () => {
   pop(btnMusic);
   setMusic(!musicOn);
 });
-const btnTrack = document.getElementById('btn-track');
+// 设置面板：背景图 / 背景音乐 / 下落倍数
+const setMask = document.getElementById('set-mask');
+const settings = document.getElementById('settings');
+const elBgName = document.getElementById('bg-name');
+const elTrackName = document.getElementById('track-name');
+const elSpeedName = document.getElementById('speed-name');
+const bgFile = document.getElementById('bg-file');
 const bgmFile = document.getElementById('bgm-file');
-btnTrack.addEventListener('click', () => { pop(btnTrack); bgmFile.click(); });
+const btnTrack = document.getElementById('btn-track');
+
+let pausedBySettings = false;
+function toggleSettings(open) {
+  const show = typeof open === 'boolean' ? open : !settings.classList.contains('show');
+  if (show && state === 'running') { pausedBySettings = true; togglePause(); }
+  else if (!show && pausedBySettings) { pausedBySettings = false; if (state === 'paused') togglePause(); }
+  settings.classList.toggle('show', show);
+  setMask.classList.toggle('show', show);
+}
+btnSetting.addEventListener('click', () => { pop(btnSetting); toggleSettings(true); });
+document.getElementById('btn-close-set').addEventListener('click', e => { pop(e.currentTarget); toggleSettings(false); });
+setMask.addEventListener('click', () => toggleSettings(false));
+
+function applyBg(url, name) {
+  document.documentElement.style.setProperty('--bg-image', 'url("' + url + '")');
+  elBgName.textContent = name;
+}
+try {
+  const saved = JSON.parse(localStorage.getItem('clay-tetris-bg') || 'null');
+  if (saved && saved.url) applyBg(saved.url, saved.name || '自定义背景');
+} catch (_) {}
+document.getElementById('btn-bg').addEventListener('click', e => { pop(e.currentTarget); bgFile.click(); });
+bgFile.addEventListener('change', () => {
+  const f = bgFile.files && bgFile.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+    const w = Math.max(1, Math.round(im.naturalWidth * k));
+    const h = Math.max(1, Math.round(im.naturalHeight * k));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(im, 0, 0, w, h);
+    let data;
+    try { data = c.toDataURL('image/jpeg', 0.82); } catch (_) { data = url; }
+    URL.revokeObjectURL(url);
+    applyBg(data, f.name);
+    try { localStorage.setItem('clay-tetris-bg', JSON.stringify({ url: data, name: f.name })); } catch (_) {}
+  };
+  im.onerror = () => URL.revokeObjectURL(url);
+  im.src = url;
+});
+document.getElementById('btn-bg-reset').addEventListener('click', e => {
+  pop(e.currentTarget);
+  document.documentElement.style.removeProperty('--bg-image');
+  elBgName.textContent = '默认 · 海底世界';
+  try { localStorage.removeItem('clay-tetris-bg'); } catch (_) {}
+});
+
+function setCustomAudio(src, label) {
+  unlockAudio();
+  if (customAudio) { customAudio.pause(); URL.revokeObjectURL(customAudio.src); }
+  customAudio = new Audio(src);
+  customAudio.loop = true;
+  customAudio.volume = 0.5;
+  elTrackName.textContent = label;
+  if (musicOn) customAudio.play().catch(() => {});
+}
+btnTrack.addEventListener('click', e => { pop(e.currentTarget); bgmFile.click(); });
 bgmFile.addEventListener('change', () => {
   const f = bgmFile.files && bgmFile.files[0];
   if (!f) return;
-  unlockAudio();
-  if (customAudio) {
-    customAudio.pause();
-    URL.revokeObjectURL(customAudio.src);
-  }
-  customAudio = new Audio(URL.createObjectURL(f));
-  customAudio.loop = true;
-  customAudio.volume = 0.5;
-  if (musicOn) customAudio.play().catch(() => {});
+  setCustomAudio(URL.createObjectURL(f), f.name);
 });
-fetch('assets/bgm.mp3', { method: 'HEAD' }).then(r => {
-  if (r.ok && !customAudio) {
-    customAudio = new Audio('assets/bgm.mp3');
-    customAudio.loop = true;
-    customAudio.volume = 0.45;
-    if (musicOn) customAudio.play().catch(() => {});
-  }
-}).catch(() => {});
+document.getElementById('btn-track-reset').addEventListener('click', e => {
+  pop(e.currentTarget);
+  if (customAudio) { customAudio.pause(); URL.revokeObjectURL(customAudio.src); customAudio = null; }
+  elTrackName.textContent = '原创 · 海底欢快配乐';
+  if (musicOn) { clearInterval(bgmTimer); bgmTimer = setInterval(bgmTick, 250); }
+});
+
+function setSpeed(mult) {
+  speedMult = Number(mult) || 1;
+  const labels = { 0.5: '0.5× · 慢速', 1: '1× · 标准', 1.5: '1.5× · 较快', 2: '2× · 快速', 3: '3× · 极速' };
+  elSpeedName.textContent = labels[speedMult] || speedMult + '×';
+  document.querySelectorAll('#speed-choices button').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.speed) === speedMult);
+  });
+  try { localStorage.setItem('clay-tetris-speed', String(speedMult)); } catch (_) {}
+}
+document.querySelectorAll('#speed-choices button').forEach(b => {
+  b.addEventListener('click', () => { pop(b); setSpeed(b.dataset.speed); });
+});
+try {
+  const sv = localStorage.getItem('clay-tetris-speed');
+  if (sv) setSpeed(sv);
+} catch (_) {}
+
+// 自动加载内置音频（若存在）：优先主题曲文件，其次 bgm.mp3
+fetch('assets/spongebob-theme.mp3', { method: 'HEAD' })
+  .then(r => r.ok ? 'assets/spongebob-theme.mp3' : null)
+  .then(src => src || fetch('assets/bgm.mp3', { method: 'HEAD' }).then(r => r.ok ? 'assets/bgm.mp3' : null))
+  .then(src => {
+    if (src && !customAudio) {
+      customAudio = new Audio(src);
+      customAudio.loop = true;
+      customAudio.volume = 0.5;
+      elTrackName.textContent = '自定义 · ' + src.split('/').pop();
+      if (musicOn) customAudio.play().catch(() => {});
+    }
+  }).catch(() => {});
 
 function pop(btn) {
   if (!btn) return;
@@ -897,7 +1077,10 @@ window.addEventListener('keydown', e => {
   if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' '].includes(k)) e.preventDefault();
   if (k === 'Enter') { pop(btnStart); startGame(); return; }
   if (k === 'p' || k === 'P') { pop(btnPause); togglePause(); return; }
-  if (k === 'Escape') { pop(btnEnd); endGame(); return; }
+  if (k === 'Escape') {
+    if (settings.classList.contains('show')) { toggleSettings(false); return; }
+    pop(btnEnd); endGame(); return;
+  }
   if (k === 'r' || k === 'R') { pop(document.getElementById('reset')); startGame(); return; }
   if (state !== 'running' || e.repeat) return;
   if (k === 'ArrowLeft') { addSource('left'); repeatDir = 0; dasTimer = 0; arrTimer = 0; move(-1, 0); pop(padButton('left')); bloop(440); }
