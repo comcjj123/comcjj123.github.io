@@ -47,15 +47,16 @@ body::before {
   pointer-events: none;
 }
 #shell {
-  width: min(100%, 350px);
+  width: 100%;
   height: 100%;
+  max-width: 520px;
   max-height: 920px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   border: 2px solid var(--ink);
   border-radius: 24px;
   background: rgba(255, 249, 236, .92);
@@ -108,6 +109,7 @@ body::before {
 }
 #btn-music { --deep: var(--mint-deep); background: var(--mint); }
 #btn-music.off { --deep: var(--cream-deep); background: var(--cream); }
+#btn-track { --deep: var(--aqua-deep); background: var(--aqua); }
 #reset { --deep: var(--coral-deep); background: var(--coral); }
 #stats {
   width: 100%;
@@ -195,6 +197,7 @@ body::before {
 }
 #board-frame {
   position: relative;
+  width: 100%;
   padding: 7px;
   border: 2px solid var(--ink);
   border-radius: 20px;
@@ -274,9 +277,11 @@ body::before {
     <div id="title">CLAY TETRIS</div>
     <div class="top-actions">
       <button id="btn-music" class="clay clay-btn mini-btn" type="button" aria-label="音乐开关">♪ 开</button>
+      <button id="btn-track" class="clay clay-btn mini-btn" type="button" aria-label="选择本地背景音乐">选曲</button>
       <button id="reset" class="clay clay-btn mini-btn" type="button" aria-label="重新开始">重开</button>
     </div>
   </div>
+  <input id="bgm-file" type="file" accept="audio/*" hidden>
   <div id="stats" class="clay">
     <div class="stat"><span>SCORE</span><b id="score">000000</b></div>
     <div class="stat"><span>LINES</span><b id="lines">00</b></div>
@@ -523,6 +528,8 @@ function spawn() {
   if (collides(piece.type, 0, piece.x, piece.y)) {
     state = 'over';
     clearHeld();
+  } else {
+    spawnSound(piece.animal);
   }
   syncUI();
 }
@@ -636,27 +643,30 @@ function roundRectPath(g, x, y, w, h, r) {
   g.closePath();
 }
 
-function drawClayCell(g, px, py, size, animal) {
-  const pad = Math.max(1, Math.round(size / 14));
+function drawClayCell(g, px, py, cw, ch, animal) {
+  const pad = Math.max(1, Math.round(Math.min(cw, ch) / 14));
   const x = px + pad;
   const y = py + pad;
-  const s = size - pad * 2;
-  const r = Math.max(3, Math.round(s * 0.22));
+  const w = Math.max(2, cw - pad * 2);
+  const h = Math.max(2, ch - pad * 2);
+  const r = Math.max(3, Math.round(Math.min(w, h) * 0.22));
   g.fillStyle = 'rgba(35, 64, 107, .22)';
-  roundRectPath(g, x, y + 2, s, s, r);
+  roundRectPath(g, x, y + 2, w, h, r);
   g.fill();
   g.fillStyle = ANIMAL_TINTS[animal];
-  roundRectPath(g, x, y, s, s - 1, r);
+  roundRectPath(g, x, y, w, h - 1, r);
   g.fill();
   g.strokeStyle = 'rgba(35, 64, 107, .45)';
   g.lineWidth = 1;
   g.stroke();
   g.fillStyle = 'rgba(255,255,255,.75)';
-  g.fillRect(x + r, y + 1, s - r * 2, 1);
+  g.fillRect(x + r, y + 1, Math.max(0, w - r * 2), 1);
   const img = ANIMAL_IMGS[animal];
   if (img && img.complete && img.naturalWidth) {
-    const inset = Math.max(0, Math.round(s * 0.04));
-    g.drawImage(img, x + inset, y + inset, s - inset * 2, s - inset * 2 - 1);
+    const side = Math.min(w, h) - 1;
+    const inset = Math.max(0, Math.round(side * 0.04));
+    const s = side - inset * 2;
+    g.drawImage(img, x + (w - s) / 2, y + (h - s) / 2, s, s);
   }
 }
 
@@ -686,16 +696,17 @@ function renderNext() {
   const ox = Math.floor((4 - (maxC - minC + 1)) / 2) - minC;
   const oy = Math.floor((4 - (maxR - minR + 1)) / 2) - minR;
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
-    if (s[r][c]) drawClayCell(nextCtx, (c + ox) * cell, (r + oy) * cell, cell, animal);
+    if (s[r][c]) drawClayCell(nextCtx, (c + ox) * cell, (r + oy) * cell, cell, cell, animal);
   }
 }
 
 function render() {
-  const availW = boardWrap.clientWidth - 22;
-  const availH = boardWrap.clientHeight - 22;
-  const cell = Math.max(8, Math.floor(Math.min(availW / COLS, availH / ROWS)));
-  const w = cell * COLS;
-  const h = cell * ROWS;
+  const availW = boardWrap.clientWidth - 18;
+  const availH = boardWrap.clientHeight - 18;
+  const cellW = Math.max(8, Math.floor(availW / COLS));
+  const cellH = Math.max(8, Math.floor(availH / ROWS));
+  const w = cellW * COLS;
+  const h = cellH * ROWS;
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
@@ -706,18 +717,18 @@ function render() {
   ctx.fillStyle = BOARD_BG;
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = GRID_COLOR;
-  for (let c = 1; c < COLS; c++) ctx.fillRect(c * cell, 0, 1, h);
-  for (let r = 1; r < ROWS; r++) ctx.fillRect(0, r * cell, w, 1);
+  for (let c = 1; c < COLS; c++) ctx.fillRect(c * cellW, 0, 1, h);
+  for (let r = 1; r < ROWS; r++) ctx.fillRect(0, r * cellH, w, 1);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const cellData = board[r][c];
-    if (cellData) drawClayCell(ctx, c * cell, r * cell, cell, cellData.animal);
+    if (cellData) drawClayCell(ctx, c * cellW, r * cellH, cellW, cellH, cellData.animal);
   }
   if (piece && (state === 'running' || state === 'paused')) {
     const s = PIECES[piece.type][piece.rot];
     for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
       if (!s[r][c]) continue;
       const by = piece.y + r;
-      if (by >= 0) drawClayCell(ctx, (piece.x + c) * cell, by * cell, cell, piece.animal);
+      if (by >= 0) drawClayCell(ctx, (piece.x + c) * cellW, by * cellH, cellW, cellH, piece.animal);
     }
   }
 }
@@ -762,8 +773,8 @@ let musicOn = true;
 let bgmTimer = null;
 let bgmStep = 0;
 let customAudio = null;
-const MELODY = [523,659,784,659,880,784,659,587, 523,659,784,1047,880,784,659,0, 587,698,880,698,784,698,587,523, 659,784,988,784,698,659,587,0];
-const BASS = [131,0,0,0,196,0,0,0, 174,0,0,0,196,0,0,0, 147,0,0,0,196,0,0,0, 165,0,0,0,196,0,0,0];
+const MELODY = [523,0,659,784, 659,0,880,784, 659,587,0,659, 784,0,523,0, 587,0,698,880, 698,0,784,698, 587,523,0,659, 784,659,587,0];
+const BASS = [131,0,196,0, 174,0,196,0, 147,0,196,0, 165,0,196,0, 131,0,196,0, 175,0,196,0, 147,0,196,0, 165,0,196,0];
 
 function tone(freq, dur, type = 'triangle', vol = 0.05, delay = 0) {
   if (!audioCtx || !musicOn) return;
@@ -784,23 +795,35 @@ function bloop(freq) {
   if (!audioCtx || !musicOn) return;
   tone(freq, 0.09, 'sine', 0.045);
 }
+// 每个方块出场：按动物音色播一段上行双音
+function spawnSound(animal) {
+  if (!audioCtx || !musicOn) return;
+  const base = [392, 440, 494, 523, 587, 659, 698][animal % 7];
+  tone(base, 0.085, 'sine', 0.06);
+  tone(base * 1.5, 0.13, 'triangle', 0.042, 0.055);
+}
 function bgmTick() {
   if (!musicOn || !audioCtx || customAudio) return;
-  const m = MELODY[bgmStep % MELODY.length];
-  const b = BASS[bgmStep % BASS.length];
-  if (m) tone(m, 0.22, 'triangle', 0.045);
-  if (b) tone(b, 0.34, 'sine', 0.06);
-  if (bgmStep % 8 === 4) {
+  const step = bgmStep % MELODY.length;
+  const m = MELODY[step];
+  const b = BASS[step];
+  // 乌克丽丽式短促拨弦 + 口哨主旋律
+  if (m) {
+    tone(m, 0.16, 'triangle', 0.052);
+    tone(m * 2, 0.09, 'sine', 0.014, 0.01);
+  }
+  if (b) tone(b, 0.32, 'sine', 0.07);
+  if (step % 4 === 2) {
     const t = audioCtx.currentTime;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(900, t);
-    o.frequency.exponentialRampToValueAtTime(1500, t + 0.12);
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1200, t);
+    o.frequency.exponentialRampToValueAtTime(2400, t + 0.05);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.025, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.018, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     o.connect(g); g.connect(audioCtx.destination);
-    o.start(t); o.stop(t + 0.16);
+    o.start(t); o.stop(t + 0.07);
   }
   bgmStep++;
 }
@@ -833,8 +856,24 @@ btnMusic.addEventListener('click', () => {
   pop(btnMusic);
   setMusic(!musicOn);
 });
+const btnTrack = document.getElementById('btn-track');
+const bgmFile = document.getElementById('bgm-file');
+btnTrack.addEventListener('click', () => { pop(btnTrack); bgmFile.click(); });
+bgmFile.addEventListener('change', () => {
+  const f = bgmFile.files && bgmFile.files[0];
+  if (!f) return;
+  unlockAudio();
+  if (customAudio) {
+    customAudio.pause();
+    URL.revokeObjectURL(customAudio.src);
+  }
+  customAudio = new Audio(URL.createObjectURL(f));
+  customAudio.loop = true;
+  customAudio.volume = 0.5;
+  if (musicOn) customAudio.play().catch(() => {});
+});
 fetch('assets/bgm.mp3', { method: 'HEAD' }).then(r => {
-  if (r.ok) {
+  if (r.ok && !customAudio) {
     customAudio = new Audio('assets/bgm.mp3');
     customAudio.loop = true;
     customAudio.volume = 0.45;
@@ -944,13 +983,14 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id || state !== 'running' || !piece) return;
   e.preventDefault();
-  const cell = canvas.width / COLS;
+  const cellW = canvas.width / COLS;
+  const cellH = canvas.height / ROWS;
   const dx = e.clientX - drag.x0;
   const dy = e.clientY - drag.y0;
   if (Math.hypot(dx, dy) > 8) drag.moved = true;
 
   // 横向跟手：每 0.8 格移动一格
-  const wantCols = Math.trunc(dx / (cell * 0.8));
+  const wantCols = Math.trunc(dx / (cellW * 0.8));
   let step = wantCols - drag.cols;
   drag.cols = wantCols;
   while (step !== 0) {
@@ -961,7 +1001,7 @@ canvas.addEventListener('pointermove', e => {
   }
 
   // 向下拖：按格软降
-  const wantRows = Math.max(0, Math.floor(dy / (cell * 0.9)));
+  const wantRows = Math.max(0, Math.floor(dy / (cellH * 0.9)));
   step = wantRows - drag.rows;
   drag.rows = wantRows;
   while (step-- > 0) {
@@ -978,13 +1018,13 @@ canvas.addEventListener('pointerup', e => {
   boardFrame.classList.remove('dragging');
   const dur = performance.now() - d.t0;
   const dy = e.clientY - d.y0;
-  const cell = canvas.width / COLS;
+  const cellH = canvas.height / ROWS;
   if (state !== 'running' || !piece) return;
   if (!d.moved && dur < 350) {
     rotate();
     pop(padButton('rotate'));
     bloop(660);
-  } else if (dy > cell * 4 && dur < 260) {
+  } else if (dy > cellH * 4 && dur < 260) {
     hardDrop();
     pop(padButton('drop'));
     bloop(220);
